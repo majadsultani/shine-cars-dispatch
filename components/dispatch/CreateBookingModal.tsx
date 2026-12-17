@@ -23,6 +23,8 @@ export default function CreateBookingModal({ onClose }: { onClose: () => void })
   const [date, setDate] = useState(""); const [time, setTime] = useState("");
   const [vehicle, setVehicle] = useState<VehicleType>("car");
   const [fare, setFare] = useState(0); const [distance, setDistance] = useState(0);
+  const [fareManuallyEdited, setFareManuallyEdited] = useState(false);
+  const [manualFare, setManualFare] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [fareType, setFareType] = useState<"fixed" | "meter">("fixed");
   const [notes, setNotes] = useState(""); const [buildingInfo, setBuildingInfo] = useState(""); const [isOpenBid, setIsOpenBid] = useState(false); const [saving, setSaving] = useState(false);
@@ -61,13 +63,14 @@ export default function CreateBookingModal({ onClose }: { onClose: () => void })
   }, [pickup, dropoff, vehicle, JSON.stringify(stops), marchSurchargeOn, surchargeConfig]);
 
   const inputClass = "w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-navy outline-none focus:border-crimson/50";
-  const displayFare = activeEvent ? applyEventSurcharge(fare, activeEvent.increasePercent) : fare;
+  const baseFare = fareManuallyEdited ? (parseFloat(manualFare) || 0) : fare;
+  const displayFare = activeEvent ? applyEventSurcharge(baseFare, activeEvent.increasePercent) : baseFare;
 
   const save = async () => {
     if (!customer.name || !customer.phone) { setError("Customer name and phone required."); return; }
     if (!pickupText || !dropoffText) { setError("Pickup and drop-off required."); return; }
     if (!date || !time) { setError("Date and time required."); return; }
-    if (!fare) { setError("Select valid addresses to calculate fare."); return; }
+    if (!displayFare) { setError("Select valid addresses to calculate fare."); return; }
     setError(""); setSaving(true);
     const [y, m, d] = date.split("-");
     try {
@@ -126,18 +129,27 @@ export default function CreateBookingModal({ onClose }: { onClose: () => void })
           </div>
           <div className="rounded-xl bg-gray-50 border border-gray-200 p-4">
             {calculating ? (<div className="flex items-center gap-2 text-navy/40 text-sm"><Loader2 className="w-4 h-4 animate-spin" /> Calculating fare...</div>
-            ) : fare > 0 ? (<div className="space-y-2">
+            ) : baseFare > 0 ? (<div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div><p className="text-navy/40 text-xs">Distance</p><p className="text-navy font-bold">{distance.toFixed(1)} miles</p></div>
                 <div className="text-right"><p className="text-navy/40 text-xs">{fareType === "meter" ? "Estimated Range" : "Estimated Fare"}</p>
                   {fareType === "meter" ? <p className="text-crimson font-bold text-xl">&pound;{displayFare.toFixed(2)} – £{(displayFare * 1.1).toFixed(2)}</p>
-                    : <p className="text-crimson font-bold text-xl">&pound;{displayFare.toFixed(2)}</p>}</div>
+                    : <div className="flex items-center justify-end gap-1">
+                        <span className="text-crimson font-bold text-xl">£</span>
+                        <input type="number" step="0.01" min="0"
+                          value={fareManuallyEdited ? manualFare : displayFare.toFixed(2)}
+                          onChange={(e) => { setFareManuallyEdited(true); setManualFare(e.target.value); }}
+                          onBlur={() => { if (fareManuallyEdited && !manualFare) { setFareManuallyEdited(false); setManualFare(""); } }}
+                          className="w-24 text-right text-crimson font-bold text-xl bg-white border border-gray-200 rounded-lg px-2 py-0.5 outline-none focus:border-crimson/50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                        {fareManuallyEdited && <button type="button" onClick={() => { setFareManuallyEdited(false); setManualFare(""); }}
+                          className="text-navy/30 hover:text-crimson cursor-pointer ml-1" title="Reset to calculated fare"><X className="w-3.5 h-3.5" /></button>}
+                      </div>}</div>
               </div>
               {activeEvent && (<div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-amber-600 text-xs font-bold">EVENT: {activeEvent.name}</span>
                   <span className="text-amber-500 text-[10px] font-bold px-1.5 py-0.5 bg-amber-100 rounded-full">+{activeEvent.increasePercent}%</span></div>
-                <p className="text-amber-700/70 text-[11px]">Normal: £{fare.toFixed(2)} + Surcharge: £{(displayFare - fare).toFixed(2)}</p>
+                <p className="text-amber-700/70 text-[11px]">Normal: £{baseFare.toFixed(2)} + Surcharge: £{(displayFare - baseFare).toFixed(2)}</p>
               </div>)}
             </div>) : (<p className="text-navy/30 text-xs text-center">Select pickup & drop-off to calculate fare</p>)}
           </div>
