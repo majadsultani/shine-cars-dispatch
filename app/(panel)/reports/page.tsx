@@ -17,11 +17,13 @@ interface Booking {
 
 interface DriverSummary { id: string; name: string; rides: number; earnings: number }
 interface DriverOption { id: string; name: string }
+interface CustomerOption { id: string; name: string; companyName?: string; accountType?: string }
 
 export default function ReportsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [driverSummary, setDriverSummary] = useState<DriverSummary[]>([]);
   const [drivers, setDrivers] = useState<DriverOption[]>([]);
+  const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [totalRevenue, setTotalRevenue] = useState(0);
   const [platformRevenue, setPlatformRevenue] = useState(0);
   const [totalRides, setTotalRides] = useState(0);
@@ -31,6 +33,7 @@ export default function ReportsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [driverId, setDriverId] = useState("");
+  const [customerId, setCustomerId] = useState("");
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -38,18 +41,20 @@ export default function ReportsPage() {
     if (startDate) params.set("startDate", startDate);
     if (endDate) params.set("endDate", endDate);
     if (driverId) params.set("driverId", driverId);
+    if (customerId) params.set("customerId", customerId);
     try {
       const r = await fetch(`/api/reports?${params}`);
       const d = await r.json();
       setBookings(d.bookings || []);
       setDriverSummary(d.driverSummary || []);
       setDrivers(d.drivers || []);
+      setCustomers(d.customers || []);
       setTotalRevenue(d.totalRevenue || 0);
       setPlatformRevenue(d.platformRevenue || 0);
       setTotalRides(d.totalRides || 0);
     } catch {}
     setLoading(false);
-  }, [search, startDate, endDate, driverId]);
+  }, [search, startDate, endDate, driverId, customerId]);
 
   useEffect(() => {
     const t = setTimeout(load, 300);
@@ -96,8 +101,10 @@ export default function ReportsPage() {
 
       <ReportsFilters search={search} onSearch={setSearch} startDate={startDate}
         onStartDate={setStartDate} endDate={endDate} onEndDate={setEndDate}
-        driverId={driverId} onDriverId={setDriverId} drivers={drivers} onExport={exportCSV}
-        onClear={() => { setSearch(""); setStartDate(""); setEndDate(""); setDriverId(""); }} />
+        driverId={driverId} onDriverId={setDriverId} drivers={drivers}
+        customerId={customerId} onCustomerId={setCustomerId} customers={customers}
+        onExport={exportCSV}
+        onClear={() => { setSearch(""); setStartDate(""); setEndDate(""); setDriverId(""); setCustomerId(""); }} />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <div className="xl:col-span-2">

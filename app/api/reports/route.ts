@@ -21,6 +21,8 @@ export async function GET(req: NextRequest) {
     where.createdAt = dateFilter;
   }
   if (driverId) where.driverId = driverId;
+  const customerId = searchParams.get("customerId");
+  if (customerId) where.customerId = customerId;
   if (search) {
     where.OR = [
       { name: { contains: search, mode: "insensitive" } },
@@ -79,9 +81,16 @@ export async function GET(req: NextRequest) {
       orderBy: { name: "asc" },
     });
 
+    // Customers for filter dropdown (companies + individuals with completed bookings)
+    const customers = await prisma.customer.findMany({
+      where: { bookings: { some: { status: "completed" } } },
+      select: { id: true, name: true, companyName: true, accountType: true },
+      orderBy: { name: "asc" },
+    });
+
     return NextResponse.json({
       bookings, totalRevenue: Math.round(totalRevenue * 100) / 100,
-      platformRevenue, totalRides: bookings.length, driverSummary, drivers,
+      platformRevenue, totalRides: bookings.length, driverSummary, drivers, customers,
     });
   } catch {
     return NextResponse.json({ error: "Failed" }, { status: 500 });
